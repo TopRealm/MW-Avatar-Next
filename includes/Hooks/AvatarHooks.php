@@ -15,7 +15,13 @@ class AvatarHooks {
 		global $wgAvatarEnableS3;
 
         $user = User::newFromName($value[0]);
-        $src = $wgAvatarEnableS3 ? OSSdispose::getOssImgUrl($user -> getId(), 'original') : '/images/avatars' . Avatars::getAvatar( $user, 256);
+        if ( $wgAvatarEnableS3 ) {
+            $hFile = OSSdispose::CheckFileExist( $user->getId(), 'original' );
+            $ver = ( $hFile['code'] === 0 ) ? ( $hFile['ver'] ?? null ) : null;
+            $src = OSSdispose::getOssImgUrl( $user->getId(), 'original', $ver );
+        } else {
+            $src = '/images/avatars' . Avatars::getAvatar( $user, 256 );
+        }
         $html = Html::element( 'img', [
             'src' => $src,
             'alt' => 'Avatar',

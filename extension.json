@@ -140,7 +140,8 @@
 		"Avatar\\SpecialView": "SpecialView.php",
 		"Avatar\\UploadLogFormatter": "includes/UploadLogFormatter.php",
 		"Avatar\\AvatarHooks": "includes/Hooks/AvatarHooks.php",
-		"Avatar\\OSSdispose": "includes/OSSDispose.php"
+		"Avatar\\OSSdispose": "includes/OSSDispose.php",
+		"Avatar\\EsaPurge": "includes/EsaPurge.php"
 	},
 	"ResourceFileModulePaths": {
 		"localBasePath": "",
@@ -187,7 +188,11 @@
 		"MenuOption": false,
 		"UserLinkAvatar": false,
 		"ShowAvatar": false,
-		"UserPageTitleAvatar": false
+		"UserPageTitleAvatar": false,
+		"AvatarEsaPurgeEnabled": false,
+		"AvatarEsaAccessKeyId": "",
+		"AvatarEsaAccessKeySecret": "",
+		"AvatarEsaSiteId": 0
 	},
 	"manifest_version": 1
 }

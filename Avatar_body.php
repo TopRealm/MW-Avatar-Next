@@ -10,7 +10,10 @@ class Avatars {
 		// $path = "$wgScriptPath/extensions/Avatar/avatar.php?user=$username";
 		$path = null;
 		if ($wgAvatarEnableS3) {
-			$path = OSSdispose::getOssImgUrl($user -> getId(), $res ? $res : 'original');
+			$name = $res ? $res : 'original';
+			$hFile = OSSdispose::CheckFileExist($user->getId(), $name);
+			$ver = ($hFile['code'] === 0) ? ($hFile['ver'] ?? null) : null;
+			$path = OSSdispose::getOssImgUrl($user->getId(), $name, $ver);
 		} else {
 			$path = "$wgScriptPath/extensions/Avatar/avatar.php?user=$username";
 		}
@@ -65,7 +68,7 @@ class Avatars {
 				// OSS
 				$hFile = OSSdispose::CheckFileExist($user->getId(), $res);
 				if (!$hFile['code']) {
-					$path = OSSdispose::getOssImgUrl($user->getId(), $res);
+					$path = OSSdispose::getOssImgUrl($user->getId(), $res, $hFile['ver'] ?? null);
 				} else if ($hFile['code'] === 1 && $res !== 'original') {
 					$BinData = OSSdispose::getImgBinData($user->getId(), $res);
 					if (!$BinData['code']) {
@@ -73,7 +76,9 @@ class Avatars {
 					}
 					$thumbnail = Thumbnail::generateThumbnailFromBinary($BinData['data'], $res);
 					OSSdispose::submitOSS($thumbnail, $user->getId(), $res);
-					$path = OSSdispose::getOssImgUrl($user->getId(), $res);
+					// 缩略图刚写入，重新取版本号
+					$hNew = OSSdispose::CheckFileExist($user->getId(), $res);
+					$path = OSSdispose::getOssImgUrl($user->getId(), $res, $hNew['ver'] ?? null);
 				}
 			}
 		}
@@ -99,6 +104,11 @@ class Avatars {
 		if ($wgAvatarEnableS3) {
 			$delResults = OSSdispose::deleteOSS($user->getId(), true);
 			if (!$delResults['code']) {
+				// 删除成功后刷新 ESA 边缘缓存（失败仅记日志）
+				// class_exists 保护：未部署 EsaPurge.php 时自动跳过。
+				if ( class_exists( 'Avatar\\EsaPurge' ) ) {
+					EsaPurge::purgeAvatar( (int)$user->getId() );
+				}
 				return [true, ''];
 			}
 			return [false, $delResults['msg']];

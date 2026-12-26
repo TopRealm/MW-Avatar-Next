@@ -144,6 +144,14 @@ class SpecialUpload extends \SpecialPage {
 				return [false, $UpResultsB['msg']];
 			}
 
+			// 上传成功后主动刷新 ESA 边缘缓存（失败仅记日志，不影响上传结果）。
+			// 与 getOssImgUrl 的 ?ver=LastModified 版本化配合：新 URL 绕过旧缓存，
+			// 此处清理边缘上无 ver / 旧 ver 的残留。
+			// class_exists 保护：未部署 EsaPurge.php 时自动跳过，仅 URL 版本化仍生效。
+			if ( class_exists( 'Avatar\\EsaPurge' ) ) {
+				EsaPurge::purgeAvatar( (int)$this->getUser()->getId() );
+			}
+
 			return [true, 'avatar_success'];
 		}
 	}

@@ -67,14 +67,20 @@ class OSSdispose {
 
     /**
      * 为Avatar拓展替拱获取OSS的文件路径
-     * 
+     *
      * @param int $userID
      * @param string $FileName
+     * @param string|int|null $ver 对象版本号（COS LastModified 时间戳），用于 URL cache busting；
+     *                            头像不变则 URL 不变（边缘/浏览器缓存命中），头像更新则 URL 变化（立即生效）
      * @return string
      */
-    public static function getOssImgUrl($userID, $FileName): string {
+    public static function getOssImgUrl($userID, $FileName, $ver = null): string {
         $config =  MediaWikiServices::getInstance()->getMainConfig();
-        return $config -> get('AvatarS3URL') . '/' . $config -> get('AvatarS3Path') . '/' . $userID . '/' . $FileName . '.png';
+        $url = $config -> get('AvatarS3URL') . '/' . $config -> get('AvatarS3Path') . '/' . $userID . '/' . $FileName . '.png';
+        if ( $ver !== null && $ver !== '' ) {
+            $url .= '?ver=' . rawurlencode( (string)$ver );
+        }
+        return $url;
     }
 
     /**
@@ -239,14 +245,24 @@ class OSSdispose {
             ];
         }
         try {
-            $s3->headObject([
+            $result = $s3->headObject([
                 'Bucket' => $AvatarConfig['bucket'],
                 'Key' => $key,
             ]);
-        
+
+            // 取对象版本号（LastModified 优先，退化用 ETag），供 URL cache busting 使用
+            $ver = null;
+            if ( isset( $result['LastModified'] ) ) {
+                $lm = $result['LastModified'];
+                $ver = ( $lm instanceof \DateTimeInterface ) ? $lm->getTimestamp() : strtotime( (string)$lm );
+            } elseif ( isset( $result['ETag'] ) ) {
+                $ver = substr( trim( (string)$result['ETag'], '"' ), 0, 16 );
+            }
+
             return [
                 'code' => 0,
                 'msg' => '',
+                'ver' => $ver,
             ];
         } catch (\Aws\S3\Exception\S3Exception $e) {
             if ($e->getStatusCode() === 404) {
