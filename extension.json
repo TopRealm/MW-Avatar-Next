@@ -1,36 +1,36 @@
 {
-	"name": "OOUI-Avatar",
+	"name": "MW-Avatar-Next",
 	"author": [
 		"Gary Guo",
 		"[https://github.com/ajdgg awajie]"
 	],
-	"url": "https://github.com/ajdgg/OOJS-MW-Avatar",
-	"descriptionmsg": "avatar_desc",
+	"url": "https://github.com/TopRealm/MW-Avatar-Next",
+	"descriptionmsg": "mw-avatar-next-desc",
 	"version": "1.1.0",
 	"license-name": "BSD-2-Clause",
 	"type": "specialpage",
 	"ExtensionMessagesFiles": {
-		"AvatarAlias": "Avatar.alias.php"
+		"MWAvatarNextAlias": "MWAvatarNext.alias.php"
 	},
 	"requires": {
-    "MediaWiki": ">= 1.47.0"
+		"MediaWiki": ">= 1.43.0"
 	},
 	"MessagesDirs": {
-		"Avatar": [
+		"MW-Avatar-Next": [
 			"i18n"
 		]
 	},
 	"Hooks": {
-		"GetPreferences": "Avatar\\Hooks::onGetPreferences",
-		"SidebarBeforeOutput": "Avatar\\Hooks::onSidebarBeforeOutput",
-		"ParserFirstCallInit": "Avatar\\AvatarHooks::onParserFirstCallInit",
-		"BeforePageDisplay": "Avatar\\Hooks::onBeforePageDisplay"
+		"GetPreferences": "MWAvatarNext\\Hooks::onGetPreferences",
+		"SidebarBeforeOutput": "MWAvatarNext\\Hooks::onSidebarBeforeOutput",
+		"ParserFirstCallInit": "MWAvatarNext\\AvatarHooks::onParserFirstCallInit",
+		"BeforePageDisplay": "MWAvatarNext\\Hooks::onBeforePageDisplay"
 	},
 	"ExtensionFunctions": [
-		"Avatar\\Hooks::onSetup"
+		"MWAvatarNext\\Hooks::onSetup"
 	],
 	"ResourceModules": {
-		"ext.avatar.upload": {
+		"ext.mwAvatarNext.upload": {
 			"class": "MediaWiki\\ResourceLoader\\CodexModule",
 			"codexComponents": [
 				"CdxButton",
@@ -65,10 +65,11 @@
 				"cancel-avatarupload"
 			],
 			"dependencies": [
-				"vue"
+				"vue",
+				"mediawiki.user"
 			]
 		},
-		"ext.avatar.view": {
+		"ext.mwAvatarNext.view": {
 			"class": "MediaWiki\\ResourceLoader\\CodexModule",
 			"codexComponents": [
 				"CdxButton",
@@ -94,14 +95,14 @@
 				"viewavatar-delete-submit",
 				"viewavatar-delete-legend",
 				"viewavatar-delete-reason",
-				"cancel-avatarupload",
-				"viewavatar-delete-submit"
+				"cancel-avatarupload"
 			],
 			"dependencies": [
-				"vue"
+				"vue",
+				"mediawiki.util"
 			]
 		},
-		"ext.avatar.UserLinkAvatar": {
+		"ext.mwAvatarNext.UserLinkAvatar": {
 			"scripts": [
 				"example/Gadget-UserLinkAvatar.js"
 			],
@@ -109,7 +110,7 @@
 				"example/Gadget-UserLinkAvatar.css"
 			]
 		},
-		"ext.avatar.ShowAvatar": {
+		"ext.mwAvatarNext.ShowAvatar": {
 			"dependencies": [
 				"mediawiki.user"
 			],
@@ -120,10 +121,7 @@
 				"example/Gadget-ShowAvatar.css"
 			]
 		},
-		"ext.avatar.UserPageTitleAvatar": {
-			"dependencies": [
-				"mediawiki.user"
-			],
+		"ext.mwAvatarNext.UserPageTitleAvatar": {
 			"scripts": [
 				"example/Gadget-UserPageTitleAvatar.js"
 			],
@@ -133,23 +131,23 @@
 		}
 	},
 	"AutoloadClasses": {
-		"Avatar\\Hooks": "Hooks.php",
-		"Avatar\\Avatars": "Avatar_body.php",
-		"Avatar\\Thumbnail": "Thumbnail.php",
-		"Avatar\\SpecialUpload": "SpecialUpload.php",
-		"Avatar\\SpecialView": "SpecialView.php",
-		"Avatar\\UploadLogFormatter": "includes/UploadLogFormatter.php",
-		"Avatar\\AvatarHooks": "includes/Hooks/AvatarHooks.php",
-		"Avatar\\OSSdispose": "includes/OSSDispose.php",
-		"Avatar\\EsaPurge": "includes/EsaPurge.php"
+		"MWAvatarNext\\Hooks": "Hooks.php",
+		"MWAvatarNext\\Avatars": "includes/Avatars.php",
+		"MWAvatarNext\\Thumbnail": "Thumbnail.php",
+		"MWAvatarNext\\SpecialUpload": "SpecialUpload.php",
+		"MWAvatarNext\\SpecialView": "SpecialView.php",
+		"MWAvatarNext\\UploadLogFormatter": "includes/UploadLogFormatter.php",
+		"MWAvatarNext\\AvatarHooks": "includes/Hooks/AvatarHooks.php",
+		"MWAvatarNext\\OSSdispose": "includes/OSSDispose.php",
+		"MWAvatarNext\\EsaPurge": "includes/EsaPurge.php"
 	},
 	"ResourceFileModulePaths": {
 		"localBasePath": "",
-		"remoteExtPath": "Avatar"
+		"remoteExtPath": "MW-Avatar-Next"
 	},
 	"SpecialPages": {
-		"UploadAvatar": "Avatar\\SpecialUpload",
-		"ViewAvatar": "Avatar\\SpecialView"
+		"UploadAvatar": "MWAvatarNext\\SpecialUpload",
+		"ViewAvatar": "MWAvatarNext\\SpecialView"
 	},
 	"AvailableRights": [
 		"avatarupload",
@@ -167,7 +165,7 @@
 		"avatar"
 	],
 	"LogActionsHandlers": {
-		"avatar/upload": "Avatar\\UploadLogFormatter",
+		"avatar/upload": "MWAvatarNext\\UploadLogFormatter",
 		"avatar/delete": "LogFormatter"
 	},
 	"config": {

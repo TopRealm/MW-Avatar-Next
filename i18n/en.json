@@ -1,5 +1,5 @@
 {
-    "avatar_desc": "This plugin provides an avatar system that can be used by other plugins.",
+    "mw-avatar-next-desc": "MW-Avatar-Next lets users upload and crop avatars and makes them available to other extensions.",
     "uploadavatar": "Upload Avatar",
     "uploadavatar-submit": "Upload Avatar",
     "uploadavatar-selectfile": "Select File",

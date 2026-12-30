@@ -18,8 +18,8 @@ const init = (Toolset) => {
     }
 
     const parsedUrl = new URL(window.location.href);
-    Toolset.addQueryInputValue(parsedUrl.searchParams.get("user"));
-    currentPresentationAvatarUser = parsedUrl.searchParams.get("user");
+    currentPresentationAvatarUser = parsedUrl.searchParams.get('user') || '';
+    Toolset.addQueryInputValue(currentPresentationAvatarUser);
 
     if (img.getAttribute('src') === '') {
         if(avatarPreviewTips.textContent === mw.msg('viewavatar-nouser')) {
@@ -85,7 +85,7 @@ const init = (Toolset) => {
             hideMenu();
             return;
         };
-        const h = await fetch(`/api.php?action=query&format=json&list=allusers&auprefix=${event.target.value}&aulimit=10&auexcludetemp=1`)
+        const h = await fetch(`${mw.util.wikiScript('api')}?action=query&format=json&list=allusers&auprefix=${encodeURIComponent(event.target.value)}&aulimit=10&auexcludetemp=1`);
         const json = await h.json();
         funResult(json.query.allusers);
     }, 500);
@@ -94,8 +94,10 @@ const init = (Toolset) => {
     const q = async (name) => {
         Toolset.setMsgBoxShow(false);
         currentPresentationAvatarUser = '';
-        const split = new URL(window.location.href).search === '' ? '?' : '&';
-        const header = await fetch(`${window.location.href}${split}q=${name}`)
+        const url = new URL(parsedUrl);
+        url.searchParams.delete('user');
+        url.searchParams.set('q', name);
+        const header = await fetch(url);
         const json = await header.json();
         img.style.display = 'block';
         if (json.code !== '20000') {
@@ -116,7 +118,7 @@ const init = (Toolset) => {
             return;
         }
         img.style.display = 'block';
-        img.src = mw.config.get('wgScriptPath') + '/extensions/Avatar/avatar.php?user=' + name + '&res=original&nocache&ver=' + Math.floor(Date.now()/1000).toString(16);
+        img.src = mw.config.get('wgMWAvatarNextUrl') + '?user=' + encodeURIComponent(name) + '&res=original&nocache&ver=' + Math.floor(Date.now()/1000).toString(16);
         avatarPreviewTips.textContent = mw.msg('viewavatar-avatar-preview-tips', name);
         disabledBtn(false);
         currentPresentationAvatarUser = name;
@@ -131,8 +133,7 @@ const init = (Toolset) => {
 
     // // 菜单列表功能事件注册
     const Menu = () => {
-        console.log('Menu')
-        const input = document.querySelector('.avatar-nameinput input.cdx-text-input__input')
+        const input = document.querySelector('.avatar-nameinput input');
         if (!input || !resultBox || !result) {
             return console.error('Menu elements not found');
         };
@@ -164,8 +165,10 @@ const init = (Toolset) => {
     MenuOption && Menu();
 
     return function () { 
-        const split = new URL(window.location.href).search === '' ? '?' : '&'
-        const url = window.location.href + `${split}user=${currentPresentationAvatarUser}&delete=${currentPresentationAvatarUser}&reason=${Toolset.getDeleteInfoInputValue()}`;
+        const url = new URL(parsedUrl);
+        url.searchParams.set('user', currentPresentationAvatarUser);
+        url.searchParams.set('delete', currentPresentationAvatarUser);
+        url.searchParams.set('reason', Toolset.getDeleteInfoInputValue());
         fetch(url, {
             method: 'GET',
             headers: {

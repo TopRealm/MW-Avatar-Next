@@ -18,19 +18,16 @@ module.exports = {
             msgType: 'notice',
 			msgText: '',
 			msgShow: false,
-            deleteBtnShow: false,
+            deleteBtnShow: mw.config.get('wgMWAvatarNextCanDelete'),
             deleteBtnDisabled: false,
-            user: 'username',
+            user: '',
             dialogShow: false,
             deleteInfoInput: '',
             deleteFun: null,
-            MenuOption: mw.config.get('wgMenuOption'),
-            isAvataradmin: null
+            MenuOption: mw.config.get('wgMenuOption')
         }
     },
-    async mounted() {
-        this.isAvataradmin = await mw.user.getRights()
-        this.deleteBtnShow = this.isAvataradmin.includes('avataradmin') ? true : this.user == mw.user.getName();
+    mounted() {
         this.deleteFun = view(this.Toolset());
     },
     methods: {
@@ -44,7 +41,6 @@ module.exports = {
                 changesDeleteBtnDisabled: this.changesDeleteBtnDisabled,
                 controlDialogShow: this.controlDialogShow,
                 getDeleteInfoInputValue: this.getDeleteInfoInputValue,
-                displayTheDeleteAvatarButton: this.displayTheDeleteAvatarButton,
 			}
 		},
 		setMsgBoxType( msgboxtype ) {
@@ -71,11 +67,7 @@ module.exports = {
         getDeleteInfoInputValue() {
             return this.deleteInfoInput;
         },
-        displayTheDeleteAvatarButton() {
-            this.deleteBtnShow = this.isAvataradmin.includes('avataradmin') ? true : this.getQueryInputValue() === mw.user.getName();
-        },
-        k() {
-            console.log('dismissed');
+        dismissMessage() {
             this.msgShow = false;
         }
     }
@@ -83,7 +75,7 @@ module.exports = {
 </script>
 
 <template>
-    <cdx-message :type="msgType" v-if="msgShow" dismiss-button-label="Close" @user-dismissed="k">{{ msgText }}</cdx-message>
+    <cdx-message :type="msgType" v-if="msgShow" @user-dismissed="dismissMessage">{{ msgText }}</cdx-message>
     <div class="query-avatar-area" style="display: flex;">
         <form autocomplete="off" class="query-input-box">
             <label for="query-input">{{ $i18n('viewavatar-username').text() }}</label>

@@ -1,5 +1,5 @@
 <?php
-namespace Avatar;
+namespace MWAvatarNext;
 
 class Thumbnail {
 
@@ -30,7 +30,6 @@ class Thumbnail {
 	}
 
 	public function cleanup() {
-		imagedestroy($this->image);
 		$this->image = null;
 	}
 
@@ -48,8 +47,6 @@ class Thumbnail {
 		if (!imagepng($thumb, $file)) {
 			throw new \Exception('Failed to save image ' . $file);
 		}
-
-		imagedestroy($thumb);
 	}
 
 	public function getThumbnailImageBinaryData($dimension) {
@@ -64,11 +61,7 @@ class Thumbnail {
 		imagecopyresampled($thumb, $this->image, 0, 0, 0, 0, $dimension, $dimension, $this->width, $this->height);
 		ob_start();
 		imagejpeg($thumb);
-		$imageBinaryData = ob_get_contents();
-		ob_end_clean();
-		imagedestroy($thumb);
-
-		return $imageBinaryData;
+		return ob_get_clean();
 	}
 
 	public static function generateThumbnailFromBinary($binaryData, $targetWidth) {
@@ -85,10 +78,6 @@ class Thumbnail {
 		imagecopyresampled($thumbnail, $sourceImage, 0, 0, 0, 0, $newWidth, $newHeight, $originalWidth, $originalHeight);
 		ob_start();
 		imagepng($thumbnail);
-		$thumbnailBinary = ob_get_clean();
-		imagedestroy($sourceImage);
-		imagedestroy($thumbnail);
-	
-		return $thumbnailBinary;
+		return ob_get_clean();
 	}
 }

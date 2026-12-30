@@ -1,25 +1,25 @@
 <?php
-namespace Avatar;
+namespace MWAvatarNext;
 
-use OOUI;
+use MediaWiki\Html\Html;
 use MediaWiki\Output\OutputPage;
-use Mediawiki\Skin\Skin;
+use MediaWiki\SpecialPage\SpecialPage;
+use MediaWiki\User\User;
+use OOUI\ButtonWidget;
 
 class Hooks {
 
-	public static function onGetPreferences(\User $user, &$preferences) {
-		$link = new OOUI\ButtonWidget([
+	public static function onGetPreferences(User $user, &$preferences) {
+		$link = new ButtonWidget([
 			'label' => wfMessage('uploadavatar')->text(),
-			'href' => \SpecialPage::getTitleFor("UploadAvatar")->getLinkURL(),
+			'href' => SpecialPage::getTitleFor('UploadAvatar')->getLinkURL(),
 		]);
 
 
 		global $wgAvatarEnableS3;
 		global $wgDefaultAvatar;
-		$ImgWhItExists =  OSSdispose::CheckFileExist($user->getId());
-		$imgLink = null;
-
 		if ($wgAvatarEnableS3) {
+			$ImgWhItExists = OSSdispose::CheckFileExist($user->getId());
 	        if ($ImgWhItExists['code'] !== 1) {
 				$imgLink = $ImgWhItExists['code'] !== 2 ? Avatars::getLinkFor($user->getName()) : $wgDefaultAvatar;
 			}
@@ -36,20 +36,24 @@ class Hooks {
 			'type' => 'info',
 			'raw' => true,
 			'label-message' => 'prefs-editavatar',
-			'default' => '<img src="' . $imgLink . '" width="32" style="vertical-align: middle; margin-right: 8px;border-radius: 5px;" /> ' . $link,
+			'default' => Html::element('img', [
+				'src' => $imgLink,
+				'width' => 32,
+				'style' => 'vertical-align: middle; margin-right: 8px; border-radius: 5px;',
+			]) . ' ' . $link,
 			'section' => 'personal/info',
 		);
 
 		return true;
 	}
 	
-	public static function onSidebarBeforeOutput(\Skin $skin, &$sidebar) {
+	public static function onSidebarBeforeOutput($skin, &$sidebar) {
 		$user = $skin->getRelevantUser();
 		
 		if ($user) {
 			$sidebar['TOOLBOX'][] = [
 				'text' => wfMessage('sidebar-viewavatar')->text(),
-				'href' => \SpecialPage::getTitleFor('ViewAvatar')->getLocalURL(array(
+				'href' => SpecialPage::getTitleFor('ViewAvatar')->getLocalURL(array(
 					'user' => $user->getName(),
 				)),
 			];
@@ -71,18 +75,24 @@ class Hooks {
 	}
 
 		
-	public static function onBeforePageDisplay( OutputPage $out ) { 
-		global $wgUserLinkAvatar;
-		global $wgShowAvatar;
-		global $wgUserPageTitleAvatar;
+	public static function onBeforePageDisplay( OutputPage $out ) {
+		global $wgUserLinkAvatar, $wgShowAvatar, $wgUserPageTitleAvatar, $wgDefaultAvatar;
+		$title = $out->getTitle();
+		$showTitleAvatar = $wgUserPageTitleAvatar && $title?->inNamespaces( NS_USER, NS_USER_TALK );
+		if ( $wgUserLinkAvatar || $wgShowAvatar || $showTitleAvatar ||
+			$title?->isSpecial( 'UploadAvatar' ) || $title?->isSpecial( 'ViewAvatar' )
+		) {
+			$out->addJsConfigVars( 'wgMWAvatarNextUrl', Avatars::getEndpoint() );
+		}
 		if ( $wgUserLinkAvatar ) {
-			$out->addModules( [ 'ext.avatar.UserLinkAvatar' ] );
+			$out->addModules( 'ext.mwAvatarNext.UserLinkAvatar' );
 		}
 		if ( $wgShowAvatar ) {
-			$out->addModules( [ 'ext.avatar.ShowAvatar' ] );
+			$out->addJsConfigVars( 'wgDefaultAvatar', $wgDefaultAvatar );
+			$out->addModules( 'ext.mwAvatarNext.ShowAvatar' );
 		}
-		if ( $wgUserPageTitleAvatar && ($out -> getTitle() -> getNamespace() === 2 || $out -> getTitle() -> getNamespace() === 3)) {
-			$out->addModules( [ 'ext.avatar.UserPageTitleAvatar' ] );
+		if ( $showTitleAvatar ) {
+			$out->addModules( 'ext.mwAvatarNext.UserPageTitleAvatar' );
 		}
 	}
 }

@@ -1,5 +1,5 @@
 <?php
-namespace Avatar;
+namespace MWAvatarNext;
 
 use MediaWiki\MediaWikiServices;
 
@@ -8,7 +8,7 @@ use Aws\S3\S3Client;
 /**
  * AvatarS3
  * 
- * 为Avatar拓展提供OSS的支持
+ * 为 MW-Avatar-Next 提供 OSS 支持
  */
 class OSSdispose {
 
@@ -66,7 +66,7 @@ class OSSdispose {
     }
 
     /**
-     * 为Avatar拓展替拱获取OSS的文件路径
+     * 获取 OSS 文件路径
      *
      * @param int $userID
      * @param string $FileName
@@ -84,7 +84,7 @@ class OSSdispose {
     }
 
     /**
-     * 为Avatar拓展替拱上传OSS的功能
+     * 上传头像到 OSS
      * 
      * @param string $FileBinaryData
      * @param int $userID

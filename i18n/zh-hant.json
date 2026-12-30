@@ -7,7 +7,7 @@
 			"awajie"
 		]
 	},
-    "avatar_desc": "這個外掛提供了可用於其他外掛的頭像系統",
+    "mw-avatar-next-desc": "MW-Avatar-Next 支援使用者上傳和裁剪頭像，並提供頭像供其他擴充功能使用。",
     "uploadavatar": "上傳頭像",
     "uploadavatar-submit": "上傳頭像",
     "uploadavatar-selectfile": "選擇檔案",

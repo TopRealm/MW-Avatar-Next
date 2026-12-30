@@ -12,7 +12,8 @@ module.exports = {
     },
     data() {
         return {
-            mw,
+            currentAvatarUrl: mw.config.get('wgMWAvatarNextUrl') + '?user=' + encodeURIComponent(mw.user.getName()) +
+                '&res=original&nocache&expanded_avatar=1&ver=' + Math.floor(Date.now() / 1000).toString(16),
             icons,
 			msgType: 'notice',
 			msgText: '',
@@ -72,7 +73,7 @@ module.exports = {
 		</cdx-button>
         <i style="margin: 0 1rem;"></i>
         <div id="avatar-presentation">
-            <img class="current-avatar" :alt="$i18n('uploadavatar-nofile').text()" :src=" mw.config.get('wgScriptPath') + '/extensions/Avatar/avatar.php?user=' + mw.user.id() + '&res=original&nocache&expanded_avatar=1&ver=' + Math.floor(Date.now() / 1000).toString(16)" />
+            <img class="current-avatar" :alt="$i18n('uploadavatar-nofile').text()" :src="currentAvatarUrl" />
             <span>{{ $i18n('uploadavatar-nofile').text() }}</span>
         </div>
     </div>

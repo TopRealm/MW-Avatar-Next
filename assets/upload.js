@@ -356,7 +356,9 @@ const init = (Toolset) => {
             Toolset.setMsgBoxType('success');
             Toolset.setMsgBoxText(res.msg);
             Toolset.setMsgBoxShow(true);
-            currentAvatar.src = mw.config.get('wgScriptPath') + '/extensions/Avatar/avatar.php?user=' + mw.user.id() + '&res=original&nocache&ver=' + Math.floor(Date.now() / 1000).toString(16);
+            const avatarUrl = new URL(currentAvatar.src);
+            avatarUrl.searchParams.set('ver', Math.floor(Date.now() / 1000).toString(16));
+            currentAvatar.src = avatarUrl.href;
         }).catch((err) => {
             console.log(err)
             Toolset.setMsgBoxType('error');

@@ -1,8 +1,12 @@
 {
-    "name": "Avatar",
-	"description": "MediaWiki extension to add <img> tag support.",
+	"name": "toprealm/mw-avatar-next",
+	"description": "MW-Avatar-Next adds user avatar upload, cropping and management to MediaWiki.",
+	"homepage": "https://github.com/TopRealm/MW-Avatar-Next",
 	"type": "mediawiki-extension",
-	"license": "GPL-2.0-or-later",
+	"extra": {
+		"installer-name": "MW-Avatar-Next"
+	},
+	"license": "BSD-2-Clause",
 	"authors": [
 		{
 			"name": "awajie",
@@ -10,7 +14,8 @@
 		}
 	],
 	"require": {
-		"php": ">=7.4",
+		"php": ">=8.1",
+		"ext-gd": "*",
 		"aws/aws-sdk-php": "^3.67"
 	}
 }

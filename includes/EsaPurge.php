@@ -1,5 +1,7 @@
 <?php
-namespace Avatar;
+namespace MWAvatarNext;
+
+use MediaWiki\Config\Config;
 
 /**
  * 头像上传/删除后主动刷新 ESA 边缘缓存（PurgeCaches）。
@@ -27,13 +29,9 @@ class EsaPurge {
     private const ALGORITHM = 'ACS3-HMAC-SHA256';
     private const ACTION = 'PurgeCaches';
 
-    /** @var \Config|null */
-    private static $config = null;
+    private static ?Config $config = null;
 
-    /**
-     * @return \Config
-     */
-    private static function config() {
+    private static function config(): Config {
         if ( self::$config === null ) {
             self::$config = \MediaWiki\MediaWikiServices::getInstance()->getMainConfig();
         }
@@ -177,7 +175,6 @@ class EsaPurge {
         $resp = curl_exec( $ch );
         $code = (int)curl_getinfo( $ch, CURLINFO_HTTP_CODE );
         $err  = curl_error( $ch );
-        curl_close( $ch );
 
         if ( $code !== 200 ) {
             wfLogWarning( 'EsaPurge: 刷新失败 HTTP ' . $code . ' ' . $err

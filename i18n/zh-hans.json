@@ -1,5 +1,5 @@
 {
-	"avatar_desc": "这个插件提供了可用于其他插件的头像系统",
+	"mw-avatar-next-desc": "MW-Avatar-Next 支持用户上传和裁剪头像，并提供头像供其他扩展使用。",
 	"uploadavatar": "上传头像",
 	"uploadavatar-submit": "上传头像",
 	"uploadavatar-selectfile": "选择文件",

@@ -1,143 +1,67 @@
-# Avatar
+# MW-Avatar-Next
 
-本拓展是基于[MediaWiki:Avatar](https://www.mediawiki.org/wiki/Extension:Avatar) ([MW-Avatar](https://github.com/nbdd0121/MW-Avatar))的修改版，使用OOUI重构部分代码
+MW-Avatar-Next 是基于 [MW-Avatar](https://github.com/nbdd0121/MW-Avatar) 开发的 MediaWiki 扩展，支持上传、裁剪、查看和管理用户头像。上传页和查看页使用 MediaWiki 自带的 Vue 3 和 Codex。
 
-This extension is a modified version of [MediaWiki:Avatar](https://www.mediawiki.org/wiki/Extension:Avatar) ([MW-Avatar](https://github.com/nbdd0121/MW-Avatar)) and refactoring parts of the code using OOUI
-
-配置完全兼容 Avatar
-
-The configuration is fully compatible with Avatar
-
-## ⚠️ 上游同步（维护者必读）
-
-> [!IMPORTANT]
-> 本仓库的**活跃同步源是 [ajdgg/OOUI-Avatar](https://github.com/ajdgg/OOUI-Avatar) 的 `main` 分支**（适配 MW 1.47）。fork 父仓库 [nbdd0121/MW-Avatar](https://github.com/nbdd0121/MW-Avatar) 自 2022 年起停更，仅作历史溯源，**不要**从它同步。
-
-**Lineage**：nbdd0121/MW-Avatar →（copy/paste 快照，非 fork）→ ajdgg/OOUI-Avatar → 本仓库。两库历史已通过合流合并 [#5](https://github.com/TopRealm/MW-Avatar/pull/5) 建立共同祖先，此后同步均为正常三方合并，**无需** `--allow-unrelated-histories`。
-
-### 一次性配置（新克隆时）
-
-```powershell
-git remote add ajdgg https://github.com/ajdgg/OOUI-Avatar.git
-```
-
-### 例行同步（master 分支）
-
-```powershell
-git switch master
-git pull origin master      # 对齐本仓库远端
-git fetch ajdgg             # 拉取活跃维护源
-git merge ajdgg/main        # 正常三方合并
-git push origin master
-```
-
-推送前建议验证：PHP `php -l`、JS `node --check`、JSON 解析。
-
-### 出现冲突时
-
-仅在双方修改同一处时发生。编辑冲突文件后：
-
-```powershell
-git add -A
-git commit                  # 完成合并提交后再推送
-```
-
-### 走 PR 审阅（团队协作）
-
-```powershell
-git switch -c sync/ajdgg-YYYYMMDD master
-git fetch ajdgg; git merge ajdgg/main
-git push -u origin sync/ajdgg-YYYYMMDD
-gh pr create --repo TopRealm/MW-Avatar --base master --title "sync: 同步 ajdgg/OOUI-Avatar"
-```
-
-> [!WARNING]
-> - `gh pr create` 必须显式 `--repo TopRealm/MW-Avatar`，否则会默认指向 fork 父仓库 nbdd0121 而失败。
-> - **禁止** cherry-pick/重放式同步（会丢失合并基础、导致修改丢失），**禁止** force-push master。
-> - 本仓库独有改动照常提交即可，同步合并会自动保留。
-> - 若 ajdgg/main 未来适配更高 MW 版本，先确认站点版本再合并。
-
-<!-- Yet another avatar architecture for MediaWiki
-
-**Note.** There are API changes when upgrading 0.9.2 to 1.0.0. The change is very likely to break your site. See section below for details. -->
+**已安装 Avatar？** 请先阅读[迁移指南](./MIGRATION.md)，不要同时加载两个扩展。
 
 ## 安装
 
-* main Branches
-  * 在根目录`composer.local.json`添加:
+需要 **MediaWiki 1.43.0 或更高版本**。PHP 版本须满足 MediaWiki 的要求，并启用 GD 扩展。本地存储无需额外安装 Composer 依赖。
 
-    ```json
-        {
-            "extra": {
-                "merge-plugin": {
-                    "include": [
-                        "extensions/Avatar/composer.json"
-                    ]
-                }
-            }
-        }
-    ```
-  * 安装依赖
-* NotOSS Branches
-  * 无需依赖安装
-* 安装 php-gd，这是此扩展的依赖项
-* 克隆仓库，将其重命名为 Avatar 并复制到扩展文件夹
-* 在 LocalSettings.php 中添加 `wfLoadExtension('Avatar');`
-* 完成！
+在 MediaWiki 根目录执行：
+
+```powershell
+git clone https://github.com/TopRealm/MW-Avatar-Next.git extensions\MW-Avatar-Next
+```
+
+在 `LocalSettings.php` 中加载扩展：
+
+```php
+wfLoadExtension( 'MW-Avatar-Next' );
+```
+
+确认 PHP 进程可写入头像目录，并在 `Special:Version` 中检查扩展是否已加载。
+
+## 使用
+
+- **上传：** 默认情况下，注册用户可在偏好设置或 `Special:UploadAvatar` 中裁剪并上传自己的头像（`avatarupload`）。
+- **管理：** 在 `Special:ViewAvatar` 中按用户名查询头像。管理员默认拥有删除权限（`avataradmin`），操作记录见 `Special:Log/avatar`。
+- **嵌入：** 在维基文本中使用 `{{#Avatar:Example|64|64}}`。后两个参数分别指定显示宽度和高度，单位为像素。
+- **链接：** 在 `$wgScriptPath` 后附加 `/extensions/MW-Avatar-Next/avatar.php?user=Example&res=64`。用户名须进行 URL 编码；`res=original` 请求原图。
 
 ## 配置
 
-* `$wgDefaultAvatar` (字符串)，应设置为默认头像的 URL。
-* `$wgAllowedAvatarRes` (数组)，默认值是 array(64, 128)。当请求的大小在这个列表中时，会生成缩略图。
-* `$wgMaxAvatarResolution` (整数)，默认值是 256。这限制了可上传图像的最大分辨率。
-* `$wgDefaultAvatarRes` (整数)，默认值是 128。如果未指定分辨率，则使用此选项作为回退。
-* `$wgVersionAvatar` (布尔值)，默认为 false。当设置为 true 时，每次重定向都会在查询中产生一个 `ver` 参数。
-* `$wgAvatarServingMethod` (字符串)，默认为 redirect。这指示在找到用户头像时使用的提供方法
-  * `redirect`：默认方法，创建一个 302 重定向到用户的真正头像。
-  * `readfile`：使用 php 的 readfile 直接提供文件。
-  * `accel`   ：使用 nginx 的 X-Accel-Redirect 直接提供文件。
-  * `sendfile`：使用 X-SendFile 头直接提供文件。需要 lighttpd 或带有 mod_xsendfile 的 apache。
-* `$wgAvatarLogInRC` (布尔值)，默认为 true。当设置为 true 时，头像日志将显示在最近更改中，因此更容易发现不良头像并采取行动。将其设置为 false 可以防止头像更改影响确定活跃用户。
-* `$wgAvatarUploadPath` (字符串)，默认为 "$wgUploadPath/avatars"。这是头像的（Web）路径。
-* `$wgAvatarUploadDirectory` (字符串)，默认为 "$wgUploadDirectory/avatars"。这是头像的存储路径。\
-* `MenuOption` (布尔值) 是否启用在查看头像界面input的查询菜单
-* `UserLinkAvatar` (布尔值) 是否启用在用户链接前加入头像
-* `ShowAvatar` (布尔值) 是否在导航栏显示头像
-* `UserPageTitleAvatar` (布尔值) 是否在用户页和用户讨论页面标题前加入头像
-* 您可以设置用户权限：
-  * `avatarupload`：用户需要此权限才能上传自己的头像。
-  * `avataradmin`：用户需要此权限才能删除其他人的头像。
+在 `LocalSettings.php` 中按需设置。完整默认值见 [extension.json](./extension.json)。
 
-## OSS
+| 配置项 | 默认值 | 用途 |
+| --- | --- | --- |
+| `$wgDefaultAvatar` | Gravatar | 无头像时使用的图片 URL，建议改用站内图片或 HTTPS 地址 |
+| `$wgMaxAvatarResolution` | `256` | 上传头像的最大边长（像素） |
+| `$wgAllowedAvatarRes` | `[64, 128]` | 可按需生成的缩略图尺寸，按升序排列 |
+| `$wgDefaultAvatarRes` | `128` | 未指定 `res` 时使用的尺寸 |
+| `$wgAvatarUploadDirectory` | `$wgUploadDirectory/avatars` | 本地存储目录 |
+| `$wgAvatarUploadPath` | `$wgUploadPath/avatars` | 对应的 URL 路径 |
+| `$wgAvatarServingMethod` | `redirect` | 本地分发方式，也可选 `readfile`、`accel` 或 `sendfile` |
+| `$wgVersionAvatar` | `false` | 本地重定向时用文件修改时间生成 `ver` 参数 |
+| `$wgAvatarLogInRC` | `true` | 在最近更改中显示头像日志 |
 
-```php
-将$wgAvatarEnableS3 设置为true来启用OSS支持。
+以下选项默认关闭，设为 `true` 即可启用：`$wgMenuOption`（用户名建议）、`$wgUserLinkAvatar`（用户链接前的头像）、`$wgShowAvatar`（导航栏头像）和 `$wgUserPageTitleAvatar`（用户页及用户讨论页的标题头像）。显示效果取决于皮肤。
 
-$wgAvatarS3URL 设置OSS的URL，例如：http://avatar.example.com/
+## 对象存储（可选）
 
-$wgAvatarS3Path 设置OSS的目录，例如：avatar
+1. 将 `extensions/MW-Avatar-Next/composer.json` 加入 MediaWiki 根目录下 `composer.local.json` 的 `extra.merge-plugin.include` 数组，按站点的 Composer 部署流程安装 AWS SDK。
+2. 设置 `$wgAvatarS3URL`（公开访问地址）、`$wgAvatarS3Path`（对象前缀）和 `$wgAvatarS3Config`（含 `region`、`endpoint`、`bucket` 及 `credentials` 下的 `key`、`secret`）。从环境变量或站点私有配置读取凭据，不要提交到仓库。
+3. 上传时扩展会为对象设置 `public-read`。仅在允许公开访问头像且存储服务支持该设置时使用。先复制并验证已有头像，再将 `$wgAvatarEnableS3` 设为 `true`。
 
-$wgAvatarS3Config = [
-    'region'  => 'oss-cn-hangzhou', 设置OSS的区域，例如：oss-cn-hangzhou
-	'bucket' => 'awajie', 设置OSS的Bucket名称
-	'endpoint' => 'http://oss-cn-hangzhou.aliyuncs.com', 设置OSS的Endpoint
-	'credentials' => [
-		'key'    => '********', 设置OSS的AccessKey ID
-		'secret' => '********', 设置OSS的AccessKey Secret
-	]
-];
+如需刷新阿里云 ESA 缓存，请启用 PHP cURL，配置见 [EsaPurge.php](./includes/EsaPurge.php)。
+
+## 维护与测试
+
+维护者若有必要，可以在 `ajdgg/main` 分支上合并更新，而非从原版仓库同步。首次配置可运行 `git remote add ajdgg (gh api repositories/960451347 --jq .clone_url)`（PowerShell）。不要逐个重放提交或强制推送 `master`。提交 PR 时指定 `--repo TopRealm/MW-Avatar-Next`。
+
+在扩展目录中使用 Node.js 18 或更高版本运行只读检查。测试站须允许匿名读取，URL 指向 `index.php` 所在目录。合并前分别验证 MediaWiki 1.43 和 1.47。
+
+```powershell
+$env:MW_AVATAR_TEST_URL = 'http://localhost/w'
+node --test tests\compatibility.test.js
 ```
-
-## 如何使用
-
-* 在用户偏好设置中设置头像，然后 `$wgScriptPath/extensions/Avatar/avatar.php?user=username` 将被重定向到您的头像。
-* 您可以为这个 php 设置别名以使其更短。
-
-## 详细 API
-
-* 上传头像：尚未提供 API，但可以发布到 `Special:UploadAvatar`（或其本地化等效项）。唯一需要的表单数据是 `avatar`，应将其设置为图像的数据 URI。
-* 显示头像：此扩展提供了 MediaWiki 的 `avatar.php` 入口点。此入口点通过 302 重定向生成结果。这种方法用于在利用 MediaWiki 核心的同时最大化性能。目前有 4 个可用参数。
-  * `user` 设置为要查询头像的用户
-  * `res` 所需头像的首选分辨率。请注意，这只是提示，实际结果可能不是该分辨率。仅在设置了 `user` 时此参数才有效。
-  * `ver` 附加到重定向位置字段的版本号。可用于绕过浏览器/CDN 缓存。
-  * `nocache` 如果设置了此参数，则不会发出 `cache-control` 头。

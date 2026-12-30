@@ -1,27 +1,30 @@
 <?php
-namespace Avatar;
+namespace MWAvatarNext;
+
+use MediaWiki\MediaWikiServices;
+use MediaWiki\User\User;
 
 class Avatars {
 
-	public static function getLinkFor($username, $res = false) {
+	public static function getEndpoint(): string {
 		global $wgScriptPath;
-		global $wgAvatarEnableS3;
-		$user = \MediaWiki\User\User::newFromName($username);
-		// $path = "$wgScriptPath/extensions/Avatar/avatar.php?user=$username";
-		$path = null;
+		return $wgScriptPath . '/extensions/MW-Avatar-Next/avatar.php';
+	}
+
+	public static function getLinkFor($username, $res = false) {
+		global $wgAvatarEnableS3, $wgDefaultAvatar;
 		if ($wgAvatarEnableS3) {
-			$name = $res ? $res : 'original';
+			$user = MediaWikiServices::getInstance()->getUserFactory()->newFromName($username);
+			if (!$user) {
+				return $wgDefaultAvatar;
+			}
+			$name = $res ?: 'original';
 			$hFile = OSSdispose::CheckFileExist($user->getId(), $name);
 			$ver = ($hFile['code'] === 0) ? ($hFile['ver'] ?? null) : null;
-			$path = OSSdispose::getOssImgUrl($user->getId(), $name, $ver);
-		} else {
-			$path = "$wgScriptPath/extensions/Avatar/avatar.php?user=$username";
+			return OSSdispose::getOssImgUrl($user->getId(), $name, $ver);
 		}
-		if ($res !== false && !$wgAvatarEnableS3) {
-			return $path . '&res=' . $res;
-		} else {
-			return $path;
-		}
+		$path = self::getEndpoint() . '?user=' . rawurlencode($username);
+		return $res !== false ? $path . '&res=' . rawurlencode($res) : $path;
 	}
 
 	public static function normalizeResolution($res) {
@@ -40,7 +43,7 @@ class Avatars {
 		return 'original';
 	}
 
-	public static function getAvatar(\User $user, $res) {
+	public static function getAvatar(User $user, $res) {
 		global $wgDefaultAvatarRes;
 		global $wgAvatarEnableS3;
 		$path = null;
@@ -85,7 +88,7 @@ class Avatars {
 		return $path;
 	}
 
-	public static function hasAvatar(\User $user) {
+	public static function hasAvatar(User $user) {
 		global $wgDefaultAvatar;
 		global $wgAvatarEnableS3;
 
@@ -97,7 +100,7 @@ class Avatars {
 		
 	}
 
-	public static function deleteAvatar(\User $user) {
+	public static function deleteAvatar(User $user) {
 		global $wgAvatarUploadDirectory;
 		global $wgAvatarEnableS3;
 
@@ -106,7 +109,7 @@ class Avatars {
 			if (!$delResults['code']) {
 				// 删除成功后刷新 ESA 边缘缓存（失败仅记日志）
 				// class_exists 保护：未部署 EsaPurge.php 时自动跳过。
-				if ( class_exists( 'Avatar\\EsaPurge' ) ) {
+				if ( class_exists( EsaPurge::class ) ) {
 					EsaPurge::purgeAvatar( (int)$user->getId() );
 				}
 				return [true, ''];

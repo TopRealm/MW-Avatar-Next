@@ -1,11 +1,12 @@
 <?php
-namespace Avatar;
+namespace MWAvatarNext;
 
-use MediaWiki\MediaWikiServices;
 use MediaWiki\Html\FormOptions;
+use MediaWiki\Html\Html;
+use MediaWiki\MediaWikiServices;
+use MediaWiki\SpecialPage\SpecialPage;
 
-
-class SpecialView extends \SpecialPage {
+class SpecialView extends SpecialPage {
 
 	public function __construct() {
 		parent::__construct('ViewAvatar');
@@ -45,7 +46,7 @@ class SpecialView extends \SpecialPage {
 
 		$users = $user ? $user : $q;
 
-		$userObj = \User::newFromName($users);
+		$userObj = MediaWikiServices::getInstance()->getUserFactory()->newFromName($users);
 		$userExists = $userObj && $userObj->getId() !== 0;
 		$haveAvatar = $userObj && Avatars::hasAvatar($userObj);
 		
@@ -71,7 +72,7 @@ class SpecialView extends \SpecialPage {
 		
 
 		// If current task is delete and user is not allowed
-		$canDoAdmin = MediaWikiServices::getInstance()->getPermissionManager()->userHasRight($this->getUser(), 'avataradmin');
+		$canDoAdmin = $this->getAuthority()->isAllowed('avataradmin');
 		if ($opt->getValue('delete')) {
 			header( 'Content-Type: application/json' );
 			$out = $this->getOutput();
@@ -99,8 +100,7 @@ class SpecialView extends \SpecialPage {
 			echo json_encode([ 'code' => '20000', 'msg' => $this -> msg('delete-avatar-success') -> text()]);
 		}
 
-		$this->getOutput()->addModules(array('mediawiki.userSuggest'));
-		$this->getOutput()->addModules('ext.avatar.view');
+		$this->getOutput()->addModules('ext.mwAvatarNext.view');
 
 		if (!$opt->getValue('delete')) {
 			$this -> showInterface($user, $users, $canDoAdmin, $haveAvatar, $userObj, $userExists);
@@ -108,12 +108,12 @@ class SpecialView extends \SpecialPage {
 	}
 
 	private function showInterface($user, $users, $canDoAdmin, $haveAvatar, $userObj, $userExists) {
-		global $wgScriptPath;
 		global $wgDefaultAvatar;
 		global $wgMenuOption;
 		$this->getOutput()->addJsConfigVars('wgDefaultAvatar', $wgDefaultAvatar);
 		$this->getOutput()->addJsConfigVars('wgMenuOption', $wgMenuOption);
-		$this->showForm($users, $canDoAdmin, $haveAvatar);
+		$this->getOutput()->addJsConfigVars('wgMWAvatarNextCanDelete', $canDoAdmin);
+		$this->getOutput()->addHTML('<div id="SpecialViewApp"></div>');
 
 		$state = 'no_avatar';
 		if (!$userObj) {
@@ -139,15 +139,14 @@ class SpecialView extends \SpecialPage {
 				break;
 		}
 
-		$this->getOutput()-> addHTML('
-		<div>
-			<img id="avatar-preview" alt="avatar" style="display:' . ($user && $userExists && $haveAvatar ? 'block' : 'none') . ';width: 100%;height: 100%;" src="' . ($user && $userExists && $haveAvatar ? $wgScriptPath . '/extensions/Avatar/avatar.php?user=' . $user .'&amp;res=original&amp;nocache&amp;ver='. strtolower(dechex(floor(time()))) : '') . '" />
-			<span class="avatar-preview-tips">' . $message . '</span>
-		</div>
-		');
-	}
-
-	private function showForm($users, $canDoAdmin, $haveAvatar) {
-		$this->getOutput()->addHTML('<div id="SpecialViewApp"></div>');
+		$showPreview = $user && $userExists && $haveAvatar;
+		$src = $showPreview ? Avatars::getEndpoint() . '?user=' . rawurlencode($user) .
+			'&res=original&nocache&ver=' . dechex(time()) : '';
+		$this->getOutput()->addHTML('<div>' . Html::element('img', [
+			'id' => 'avatar-preview',
+			'alt' => 'avatar',
+			'style' => 'display:' . ($showPreview ? 'block' : 'none') . ';width: 100%;height: 100%;',
+			'src' => $src,
+		]) . Html::element('span', ['class' => 'avatar-preview-tips'], $message) . '</div>');
 	}
 }

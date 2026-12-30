@@ -1,9 +1,9 @@
 <?php
-namespace Avatar;
+namespace MWAvatarNext;
 
-use MediaWiki\MediaWikiServices;
+use MediaWiki\SpecialPage\SpecialPage;
 
-class SpecialUpload extends \SpecialPage {
+class SpecialUpload extends SpecialPage {
 
 	public function __construct() {
 
@@ -21,13 +21,13 @@ class SpecialUpload extends \SpecialPage {
 			throw new \UserBlockedError($this->getUser()->getBlock());
 		}
 
-		if (!MediaWikiServices::getInstance()->getPermissionManager()->userHasRight($this->getUser(), 'avatarupload')) {
+		if (!$this->getAuthority()->isAllowed('avatarupload')) {
 			throw new \PermissionsError('avatarupload');
 		}
 
 		global $wgMaxAvatarResolution;
 		$this->getOutput()->addJsConfigVars('wgMaxAvatarResolution', $wgMaxAvatarResolution);
-		$this->getOutput()->addModules('ext.avatar.upload');
+		$this->getOutput()->addModules('ext.mwAvatarNext.upload');
 
 		if ($request->wasPosted()) {
 			$this->processUpload();
@@ -148,7 +148,7 @@ class SpecialUpload extends \SpecialPage {
 			// 与 getOssImgUrl 的 ?ver=LastModified 版本化配合：新 URL 绕过旧缓存，
 			// 此处清理边缘上无 ver / 旧 ver 的残留。
 			// class_exists 保护：未部署 EsaPurge.php 时自动跳过，仅 URL 版本化仍生效。
-			if ( class_exists( 'Avatar\\EsaPurge' ) ) {
+			if ( class_exists( EsaPurge::class ) ) {
 				EsaPurge::purgeAvatar( (int)$this->getUser()->getId() );
 			}
 
@@ -157,8 +157,6 @@ class SpecialUpload extends \SpecialPage {
 	}
 
 	public function displayForm() {
-		global $wgScriptPath;
-
 		$this->getOutput()->addHTML('<div id="msg"></div>');
 
 		$this->getOutput()->addHTML('<div id="tips">' . $this->msg('uploadavatar-notice')->parseAsBlock() . '</div>');

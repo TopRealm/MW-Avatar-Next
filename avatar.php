@@ -1,6 +1,12 @@
 <?php
 
+use MediaWiki\Context\RequestContext;
+use MediaWiki\MediaWikiServices;
 use MediaWiki\PHPVersionCheck;
+use MWAvatarNext\Avatars;
+
+define( 'MW_ENTRY_POINT', 'avatar' );
+
 // For some configurations, extensions are symbolic linked
 // This is the workaround for ../..
 $dir = dirname(dirname(dirname($_SERVER['SCRIPT_FILENAME'])));
@@ -11,11 +17,17 @@ chdir($dir);
 
 // Start up MediaWiki
 require_once 'includes/PHPVersionCheck.php';
-(new PHPVersionCheck())->run();
+// MediaWiki 1.47 replaced wfEntryPointCheck() with the namespaced class.
+if ( function_exists( 'wfEntryPointCheck' ) ) {
+	wfEntryPointCheck();
+} else {
+	(new PHPVersionCheck())->run();
+}
 
 require 'includes/WebStart.php';
 
-$query = $wgRequest->getQueryValues();
+$request = RequestContext::getMain()->getRequest();
+$query = $request->getQueryValues();
 
 $path = null;
 
@@ -23,19 +35,19 @@ if (isset($query['user'])) {
 	$username = $query['user'];
 
 	if (isset($query['res'])) {
-		$res = \Avatar\Avatars::normalizeResolution($query['res']);
+		$res = Avatars::normalizeResolution($query['res']);
 	} else {
 		global $wgDefaultAvatarRes;
 		$res = $wgDefaultAvatarRes;
 	}
 
-	$user = User::newFromName($username);
+	$user = MediaWikiServices::getInstance()->getUserFactory()->newFromName($username);
 	if ($user) {
-		$path = \Avatar\Avatars::getAvatar($user, $res);
+		$path = Avatars::getAvatar($user, $res);
 	}
 }
 
-$response = $wgRequest->response();
+$response = $request->response();
 if (filter_var($path, FILTER_VALIDATE_URL)) {
     // If $path is a full URL, redirect directly
     $response->statusHeader('302');
@@ -61,8 +73,6 @@ if ($path === null) {
 	global $wgDefaultAvatar;
 	$response->header('Location: ' . $wgDefaultAvatar);
 
-	$mediawiki = new MediaWiki();
-	$mediawiki->doPostOutputShutdown();
 	exit;
 }
 
@@ -121,6 +131,3 @@ default:
 	$response->header('Location: ' . $wgAvatarUploadPath . $path);
 	break;
 }
-
-$mediawiki = new MediaWiki();
-$mediawiki->doPostOutputShutdown();
