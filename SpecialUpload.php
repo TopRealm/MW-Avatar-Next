@@ -138,10 +138,13 @@ class SpecialUpload extends SpecialPage {
 			if ($UpResultsA['code']) {
 				return [false, $UpResultsA['msg']];
 			}
-			$thumbnailImgBinaryData = $img -> getThumbnailImageBinaryData($wgDefaultAvatarRes);
-			$UpResultsB = OSSdispose::submitOSS($thumbnailImgBinaryData, $this -> getUser()->getId(), $wgDefaultAvatarRes);
-			if ($UpResultsB['code']) {
-				return [false, $UpResultsB['msg']];
+			foreach (Avatars::getThumbnailSizes() as $res) {
+				$thumbnail = $img->getThumbnailImageBinaryData($res);
+				$result = OSSdispose::submitOSS($thumbnail, $this->getUser()->getId(), $res);
+				// Non-default sizes can be regenerated on first access.
+				if ($result['code'] !== 0 && $res === $wgDefaultAvatarRes) {
+					return [false, $result['msg']];
+				}
 			}
 
 			// 上传成功后主动刷新 ESA 边缘缓存（失败仅记日志，不影响上传结果）。

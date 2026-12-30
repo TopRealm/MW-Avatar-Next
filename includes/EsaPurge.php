@@ -65,7 +65,7 @@ class EsaPurge {
     }
 
     /**
-     * 刷新某用户头像在 ESA 边缘的缓存（original + 默认分辨率缩略图）。
+     * 刷新某用户头像在 ESA 边缘的缓存（原图及所有配置尺寸的缩略图）。
      *
      * @param int $userID
      * @return bool 是否成功提交刷新任务
@@ -77,12 +77,10 @@ class EsaPurge {
         $config = self::config();
         $base = rtrim( (string)$config->get( 'AvatarS3URL' ), '/' );
         $path = trim( (string)$config->get( 'AvatarS3Path' ), '/' );
-        $res  = (string)$config->get( 'DefaultAvatarRes' );
-
-        $files = [
-            "{$base}/{$path}/{$userID}/original.png",
-            "{$base}/{$path}/{$userID}/{$res}.png",
-        ];
+        $files = [ "{$base}/{$path}/{$userID}/original.png" ];
+        foreach ( Avatars::getThumbnailSizes() as $res ) {
+            $files[] = "{$base}/{$path}/{$userID}/{$res}.png";
+        }
         return self::purgeFiles( $files );
     }
 

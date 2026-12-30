@@ -19,9 +19,7 @@ class AvatarHooks {
             return '';
         }
         if ( $wgAvatarEnableS3 ) {
-            $hFile = OSSdispose::CheckFileExist( $user->getId(), 'original' );
-            $ver = ( $hFile['code'] === 0 ) ? ( $hFile['ver'] ?? null ) : null;
-            $src = OSSdispose::getOssImgUrl( $user->getId(), 'original', $ver );
+            $src = Avatars::getAvatar( $user, 'original' ) ?? $wgDefaultAvatar;
         } else {
             $path = Avatars::getAvatar( $user, 256 );
             $src = $path !== null ? $wgAvatarUploadPath . $path : $wgDefaultAvatar;

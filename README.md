@@ -53,11 +53,15 @@ wfLoadExtension( 'MW-Avatar-Next' );
 2. 设置 `$wgAvatarS3URL`（公开访问地址）、`$wgAvatarS3Path`（对象前缀）和 `$wgAvatarS3Config`（含 `region`、`endpoint`、`bucket` 及 `credentials` 下的 `key`、`secret`）。从环境变量或站点私有配置读取凭据，不要提交到仓库。
 3. 上传时扩展会为对象设置 `public-read`。仅在允许公开访问头像且存储服务支持该设置时使用。先复制并验证已有头像，再将 `$wgAvatarEnableS3` 设为 `true`。
 
+小工具建议请求 `avatar.php?user=Example`，省略 `res` 使用站点默认尺寸。S3 上传时会预生成默认尺寸和 `$wgAllowedAvatarRes` 中的缩略图。已有头像无需重新上传：请求的缩略图不存在（404）时，扩展会从原图补生成；若补生成失败则回退到可用的原图。其他存储错误不会触发覆盖写入。
+
 如需刷新阿里云 ESA 缓存，请启用 PHP cURL，配置见 [EsaPurge.php](./includes/EsaPurge.php)。
 
 ## 维护与测试
 
 维护者若有必要，可以在 `ajdgg/main` 分支上合并更新，而非从原版仓库同步。首次配置可运行 `git remote add ajdgg (gh api repositories/960451347 --jq .clone_url)`（PowerShell）。不要逐个重放提交或强制推送 `master`。提交 PR 时指定 `--repo TopRealm/MW-Avatar-Next`。
+
+在启用 GD 的 PHP CLI 中运行 `php tests/s3-avatar.php`，使用内存模拟的 S3 测试上传、缩略图补生成和失败回退，无需访问真实存储。
 
 在扩展目录中使用 Node.js 18 或更高版本运行只读检查。测试站须允许匿名读取，URL 指向 `index.php` 所在目录。合并前分别验证 MediaWiki 1.43 和 1.47。
 

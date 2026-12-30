@@ -50,34 +50,29 @@ class Thumbnail {
 	}
 
 	public function getThumbnailImageBinaryData($dimension) {
-		if ($dimension > $this->width) {
-			$dimension = $this->width;
-		}
-
-		$thumb = imagecreatetruecolor($dimension, $dimension);
-		imagesavealpha($thumb, true);
-		$transparent = imagecolorallocatealpha($thumb, 0, 0, 0, 127);
-		imagefill($thumb, 0, 0, $transparent);
-		imagecopyresampled($thumb, $this->image, 0, 0, 0, 0, $dimension, $dimension, $this->width, $this->height);
-		ob_start();
-		imagejpeg($thumb);
-		return ob_get_clean();
+		return self::encodeThumbnail($this->image, $dimension);
 	}
 
 	public static function generateThumbnailFromBinary($binaryData, $targetWidth) {
-		$sourceImage = imagecreatefromstring($binaryData);
-		if (!$sourceImage) {
-			throw new \Exception("无法识别图像格式或数据无效");
-		}
-		$originalWidth = imagesx($sourceImage);
-		$originalHeight = imagesy($sourceImage);
-		$ratio = min($targetWidth / $originalWidth, $targetWidth / $originalHeight);
-		$newWidth = (int)($originalWidth * $ratio);
-		$newHeight = (int)($originalHeight * $ratio);
-		$thumbnail = imagecreatetruecolor($newWidth, $newHeight);
-		imagecopyresampled($thumbnail, $sourceImage, 0, 0, 0, 0, $newWidth, $newHeight, $originalWidth, $originalHeight);
+		$source = @imagecreatefromstring($binaryData);
+		return $source ? self::encodeThumbnail($source, $targetWidth) : null;
+	}
+
+	private static function encodeThumbnail(\GdImage $source, int $size): ?string {
+		$width = imagesx($source);
+		$height = imagesy($source);
+		$scale = min(1, $size / max($width, $height));
+		$w = max(1, (int)round($width * $scale));
+		$h = max(1, (int)round($height * $scale));
+		$thumb = imagecreatetruecolor($w, $h);
+		imagealphablending($thumb, false);
+		imagesavealpha($thumb, true);
+		imagecopyresampled($thumb, $source, 0, 0, 0, 0, $w, $h, $width, $height);
 		ob_start();
-		imagepng($thumbnail);
-		return ob_get_clean();
+		try {
+			return imagepng($thumb) ? ob_get_contents() : null;
+		} finally {
+			ob_end_clean();
+		}
 	}
 }

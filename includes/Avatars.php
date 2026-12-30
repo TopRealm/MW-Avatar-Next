@@ -18,10 +18,8 @@ class Avatars {
 			if (!$user) {
 				return $wgDefaultAvatar;
 			}
-			$name = $res ?: 'original';
-			$hFile = OSSdispose::CheckFileExist($user->getId(), $name);
-			$ver = ($hFile['code'] === 0) ? ($hFile['ver'] ?? null) : null;
-			return OSSdispose::getOssImgUrl($user->getId(), $name, $ver);
+			$name = $res ? self::normalizeResolution($res) : 'original';
+			return self::getAvatar($user, $name) ?? $wgDefaultAvatar;
 		}
 		$path = self::getEndpoint() . '?user=' . rawurlencode($username);
 		return $res !== false ? $path . '&res=' . rawurlencode($res) : $path;
@@ -43,8 +41,40 @@ class Avatars {
 		return 'original';
 	}
 
+	public static function getThumbnailSizes(): array {
+		global $wgDefaultAvatarRes, $wgAllowedAvatarRes;
+		return array_unique(array_merge([$wgDefaultAvatarRes], $wgAllowedAvatarRes));
+	}
+
+	private static function getS3Avatar(int $userId, $res): ?string {
+		$file = OSSdispose::CheckFileExist($userId, $res);
+		if ($file['code'] === 0) {
+			return OSSdispose::getOssImgUrl($userId, $res, $file['ver']);
+		}
+		if ($res === 'original') {
+			return null;
+		}
+
+		$original = self::getS3Avatar($userId, 'original');
+		// Only a confirmed 404 permits writing a replacement thumbnail.
+		if ($original === null || $file['code'] !== 2) {
+			return $original;
+		}
+		$source = OSSdispose::getImgBinData($userId);
+		if ($source['code'] !== 0) {
+			return $original;
+		}
+		$thumbnail = Thumbnail::generateThumbnailFromBinary($source['msg'], $res);
+		if (!$thumbnail || OSSdispose::submitOSS($thumbnail, $userId, $res)['code'] !== 0) {
+			return $original;
+		}
+		$created = OSSdispose::CheckFileExist($userId, $res);
+		return $created['code'] === 0
+			? OSSdispose::getOssImgUrl($userId, $res, $created['ver'])
+			: $original;
+	}
+
 	public static function getAvatar(User $user, $res) {
-		global $wgDefaultAvatarRes;
 		global $wgAvatarEnableS3;
 		$path = null;
 
@@ -68,21 +98,7 @@ class Avatars {
 					}
 				}
 			} else {
-				// OSS
-				$hFile = OSSdispose::CheckFileExist($user->getId(), $res);
-				if (!$hFile['code']) {
-					$path = OSSdispose::getOssImgUrl($user->getId(), $res, $hFile['ver'] ?? null);
-				} else if ($hFile['code'] === 1 && $res !== 'original') {
-					$BinData = OSSdispose::getImgBinData($user->getId(), $res);
-					if (!$BinData['code']) {
-					    return false;
-					}
-					$thumbnail = Thumbnail::generateThumbnailFromBinary($BinData['data'], $res);
-					OSSdispose::submitOSS($thumbnail, $user->getId(), $res);
-					// 缩略图刚写入，重新取版本号
-					$hNew = OSSdispose::CheckFileExist($user->getId(), $res);
-					$path = OSSdispose::getOssImgUrl($user->getId(), $res, $hNew['ver'] ?? null);
-				}
+				return self::getS3Avatar($user->getId(), $res);
 			}
 		}
 		return $path;
